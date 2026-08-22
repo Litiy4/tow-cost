@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Калькулятор эвакуации — Вариант А (износ: только детали)</title>
+<title>Калькулятор эвакуации — Вариант Б (износ: детали + работы)</title>
 <style>
   body {
     font-family: Arial, sans-serif;
@@ -125,8 +125,8 @@
 </head>
 <body>
 
-<h1>Калькулятор стоимости эвакуации — Вариант А</h1>
-<div class="muted">Логика А: в износ входит только стоимость деталей. Сравните с Вариантом Б (детали + работы при замене).</div>
+<h1>Калькулятор стоимости эвакуации — Вариант Б</h1>
+<div class="muted">Логика Б: износ = (стоимость детали + работа при замене) / ресурс. Сравните с Вариантом А (только детали).</div>
 
 <div class="result-grid">
   <div class="card min">
@@ -241,7 +241,7 @@
   </div>
 
   <div style="margin:10px 0; font-weight:bold;">
-    Итоговая стоимость по справочнику: <span id="totalVehicleCost">0</span> ₽<br>
+    Детали: <span id="totalVehicleCost">0</span> ₽ · Работы при заменах: <span id="totalLaborCost">0</span> ₽<br>
     Итоговый базовый износ: <span id="totalWearPerKm">0</span> ₽/км
   </div>
 
@@ -261,73 +261,74 @@ let modules = [
   {
     name: 'Плановые ТО',
     items: [
-      { name: 'ТО-1: масло и фильтры', cost: 5000, resource: 10000 },
-      { name: 'ТО-2: свечи/воздушный фильтр', cost: 4000, resource: 30000 },
-      { name: 'ТО-3: технические жидкости', cost: 6000, resource: 60000 }
+      { name: 'ТО-1: масло и фильтры', cost: 5000, labor: 2500, resource: 10000 },
+      { name: 'ТО-2: свечи/воздушный фильтр', cost: 4000, labor: 2000, resource: 30000 },
+      { name: 'ТО-3: технические жидкости', cost: 6000, labor: 3000, resource: 60000 }
     ]
   },
   {
     name: 'Двигатель',
     items: [
-      { name: 'Двигатель / капремонт', cost: 60000, resource: 250000 },
-      { name: 'Генератор', cost: 10000, resource: 120000 },
-      { name: 'Компрессор', cost: 15000, resource: 120000 },
-      { name: 'ГРМ', cost: 8000, resource: 60000 },
-      { name: 'Прочие механизмы двигателя', cost: 20000, resource: 150000 },
-      { name: 'Расходники вне ТО', cost: 5000, resource: 50000 }
+      { name: 'Двигатель / капремонт', cost: 60000, labor: 30000, resource: 250000 },
+      { name: 'Генератор', cost: 10000, labor: 5000, resource: 120000 },
+      { name: 'Компрессор', cost: 15000, labor: 7500, resource: 120000 },
+      { name: 'ГРМ', cost: 8000, labor: 4000, resource: 60000 },
+      { name: 'Прочие механизмы двигателя', cost: 20000, labor: 10000, resource: 150000 },
+      { name: 'Расходники вне ТО', cost: 5000, labor: 2500, resource: 50000 }
     ]
   },
   {
     name: 'Трансмиссия',
     items: [
-      { name: 'Коробка передач', cost: 80000, resource: 250000 },
-      { name: 'Сцепление', cost: 15000, resource: 60000 },
-      { name: 'Приводы / ШРУСы', cost: 10000, resource: 120000 }
+      { name: 'Коробка передач', cost: 80000, labor: 40000, resource: 250000 },
+      { name: 'Сцепление', cost: 15000, labor: 7500, resource: 60000 },
+      { name: 'Приводы / ШРУСы', cost: 10000, labor: 5000, resource: 120000 }
     ]
   },
   {
     name: 'Тормозная система',
     items: [
-      { name: 'Колодки', cost: 5000, resource: 30000 },
-      { name: 'Диски / барабаны', cost: 8000, resource: 60000 },
-      { name: 'Суппорты / гидравлика', cost: 7000, resource: 80000 }
+      { name: 'Колодки', cost: 5000, labor: 2500, resource: 30000 },
+      { name: 'Диски / барабаны', cost: 8000, labor: 4000, resource: 60000 },
+      { name: 'Суппорты / гидравлика', cost: 7000, labor: 3500, resource: 80000 }
     ]
   },
   {
     name: 'Ходовая часть и шины',
     items: [
-      { name: 'Шины', cost: 25000, resource: 40000 },
-      { name: 'Подвеска', cost: 30000, resource: 80000 },
-      { name: 'Ступицы / подшипники', cost: 10000, resource: 80000 }
+      { name: 'Шины', cost: 25000, labor: 12500, resource: 40000 },
+      { name: 'Подвеска', cost: 30000, labor: 15000, resource: 80000 },
+      { name: 'Ступицы / подшипники', cost: 10000, labor: 5000, resource: 80000 }
     ]
   },
   {
     name: 'Кузов',
     items: [
-      { name: 'Кузов / покраска / антикор', cost: 200000, resource: 300000 }
+      { name: 'Кузов / покраска / антикор', cost: 200000, labor: 100000, resource: 300000 }
     ]
   },
   {
     name: 'Электроника',
     items: [
-      { name: 'Электрика / датчики / проводка', cost: 40000, resource: 200000 }
+      { name: 'Электрика / датчики / проводка', cost: 40000, labor: 20000, resource: 200000 }
     ]
   },
   {
     name: 'Салон',
     items: [
-      { name: 'Салон / уплотнители / стекла', cost: 30000, resource: 200000 }
+      { name: 'Салон / уплотнители / стекло', cost: 30000, labor: 15000, resource: 200000 }
     ]
   },
   {
     name: 'Прочее',
     items: [
-      { name: 'Неучтённые расходы / резерв', cost: 17000, resource: 200000 }
+      { name: 'Неучтённые расходы / резерв', cost: 17000, labor: 8500, resource: 200000 }
     ]
   }
 ];
 
-let globalWear = 0;
+let globalWearParts = 0;
+let globalWearLabor = 0;
 
 function esc(s) {
   return String(s)
@@ -354,6 +355,7 @@ function renderComponents() {
       <tr>
         <th style="width:320px;">Статья</th>
         <th>Стоимость, ₽</th>
+        <th>Работа, ₽</th>
         <th>Ресурс, км</th>
         <th>₽/км</th>
         <th></th>
@@ -368,6 +370,9 @@ function renderComponents() {
         </td>
         <td>
           <input class="small" type="number" step="100" value="${item.cost}" data-module="${mi}" data-item="${ii}" data-field="cost">
+        </td>
+        <td>
+          <input class="small" type="number" step="100" value="${item.labor || 0}" data-module="${mi}" data-item="${ii}" data-field="labor">
         </td>
         <td>
           <input class="small" type="number" step="1000" value="${item.resource}" data-module="${mi}" data-item="${ii}" data-field="resource">
@@ -401,6 +406,7 @@ function addItem(mi) {
   modules[mi].items.push({
     name: 'Новая статья',
     cost: 0,
+    labor: 0,
     resource: 100000
   });
 
@@ -417,7 +423,7 @@ function deleteItem(mi, ii) {
 
 function updateRowPerKm(mi, ii) {
   const item = modules[mi].items[ii];
-  const per = item.resource > 0 ? item.cost / item.resource : 0;
+  const per = item.resource > 0 ? (item.cost + (item.labor || 0)) / item.resource : 0;
 
   const cell = document.getElementById(`per_${mi}_${ii}`);
   if (cell) {
@@ -435,33 +441,43 @@ function updateComponentPerKm() {
 
 function updateTotals() {
   let totalCost = 0;
-  let totalWear = 0;
+  let totalLabor = 0;
+  let totalWearParts = 0;
+  let totalWearLabor = 0;
 
   modules.forEach((mod, mi) => {
     let modCost = 0;
-    let modWear = 0;
+    let modLabor = 0;
+    let modWearParts = 0;
+    let modWearLabor = 0;
 
     mod.items.forEach(item => {
       modCost += item.cost;
+      modLabor += item.labor || 0;
 
       if (item.resource > 0) {
-        modWear += item.cost / item.resource;
+        modWearParts += item.cost / item.resource;
+        modWearLabor += (item.labor || 0) / item.resource;
       }
     });
 
     totalCost += modCost;
-    totalWear += modWear;
+    totalLabor += modLabor;
+    totalWearParts += modWearParts;
+    totalWearLabor += modWearLabor;
 
     const summary = document.getElementById(`moduleSummary_${mi}`);
     if (summary) {
-      summary.textContent = `${fmt0(modCost)} ₽, ${fmt2(modWear)} ₽/км`;
+      summary.textContent = `${fmt0(modCost)} ₽ дет. + ${fmt0(modLabor)} ₽ раб., ${fmt2(modWearParts + modWearLabor)} ₽/км`;
     }
   });
 
-  globalWear = totalWear;
+  globalWearParts = totalWearParts;
+  globalWearLabor = totalWearLabor;
 
   document.getElementById('totalVehicleCost').textContent = fmt0(totalCost);
-  document.getElementById('totalWearPerKm').textContent = fmt2(totalWear);
+  document.getElementById('totalLaborCost').textContent = fmt0(totalLabor);
+  document.getElementById('totalWearPerKm').textContent = fmt2(totalWearParts + totalWearLabor);
 }
 
 function calc() {
@@ -474,7 +490,9 @@ function calc() {
   const wearCoeff = n('categoryWear_' + category);
 
   const fuelCost = loadedKm * fuelRate / 100 * fuelPrice;
-  const wearCost = loadedKm * globalWear * wearCoeff;
+  const wearPartsCost = loadedKm * globalWearParts * wearCoeff;
+  const wearLaborCost = loadedKm * globalWearLabor * wearCoeff;
+  const wearCost = wearPartsCost + wearLaborCost;
 
   const cost = fuelCost + wearCost;
 
@@ -495,7 +513,7 @@ function calc() {
     `Его цена: ${fmt0(hisPrice)} ₽ (${fmt0(tariff)} ₽/км) — ${discount >= 0 ? 'плюс' : 'минус'} ${fmt0(discountPct)}% к минимуму`;
 
   document.getElementById('breakdown').textContent =
-    `Топливо ≈ ${fmt0(fuelCost)} ₽ · Износ (детали) ≈ ${fmt0(wearCost)} ₽`;
+    `Топливо ≈ ${fmt0(fuelCost)} ₽ · Износ-детали ≈ ${fmt0(wearPartsCost)} ₽ · Износ-работы ≈ ${fmt0(wearLaborCost)} ₽`;
 }
 
 document.getElementById('components').addEventListener('input', function(e) {
