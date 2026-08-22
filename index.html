@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Калькулятор минимальной и выгодной стоимости эвакуации</title>
+<title>Калькулятор эвакуации — Вариант А (износ: только детали)</title>
 <style>
   body {
     font-family: Arial, sans-serif;
@@ -16,7 +16,7 @@
 
   .result-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
     gap: 18px;
     margin: 20px 0;
   }
@@ -45,6 +45,11 @@
   .card.profit {
     background: #f4fff7;
     border-color: #bfe6c8;
+  }
+
+  .card.discount {
+    background: #f0f5ff;
+    border-color: #c3d4f2;
   }
 
   fieldset,
@@ -120,7 +125,8 @@
 </head>
 <body>
 
-<h1>Калькулятор минимальной и выгодной стоимости эвакуации</h1>
+<h1>Калькулятор стоимости эвакуации — Вариант А</h1>
+<div class="muted">Логика А: в износ входит только стоимость деталей. Сравните с Вариантом Б (детали + работы при замене).</div>
 
 <div class="result-grid">
   <div class="card min">
@@ -132,11 +138,26 @@
     <div class="label">Выгодная стоимость заказа</div>
     <div class="value" id="profitPrice">0 ₽</div>
   </div>
+
+  <div class="card discount">
+    <div class="label">Его дисконт к минимуму</div>
+    <div class="value" id="discountValue">0 ₽</div>
+    <div class="muted" id="discountNote"></div>
+  </div>
 </div>
+
+<div class="muted" id="breakdown"></div>
 
 <fieldset>
   <legend>Рейс</legend>
   <div class="grid">
+    <label>Тип маршрута
+      <select id="routeType">
+        <option value="city">Город</option>
+        <option value="intercity">Межгород</option>
+      </select>
+    </label>
+
     <label>Категория груза
       <select id="category">
         <option value="car">Легковая</option>
@@ -161,6 +182,19 @@
 
   <div class="muted">
     Холостой пробег в этой версии не учитывается отдельными полями.
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>Его тарифы, ₽/км <span class="muted">(демо-цифры — уточнить у заказчика)</span></legend>
+  <div class="grid">
+    <label>Город
+      <input type="number" id="tariffCity" value="60" step="1">
+    </label>
+
+    <label>Межгород
+      <input type="number" id="tariffIntercity" value="75" step="1">
+    </label>
   </div>
 </fieldset>
 
@@ -449,6 +483,19 @@ function calc() {
 
   document.getElementById('minPrice').textContent = fmt0(minPrice) + ' ₽';
   document.getElementById('profitPrice').textContent = fmt0(profitPrice) + ' ₽';
+
+  const routeType = document.getElementById('routeType').value;
+  const tariff = routeType === 'intercity' ? n('tariffIntercity') : n('tariffCity');
+  const hisPrice = loadedKm * tariff;
+  const discount = hisPrice - minPrice;
+  const discountPct = minPrice > 0 ? Math.abs(discount) / minPrice * 100 : 0;
+
+  document.getElementById('discountValue').textContent = (discount >= 0 ? '+' : '-') + fmt0(Math.abs(discount)) + ' ₽';
+  document.getElementById('discountNote').textContent =
+    `Его цена: ${fmt0(hisPrice)} ₽ (${fmt0(tariff)} ₽/км) — ${discount >= 0 ? 'плюс' : 'минус'} ${fmt0(discountPct)}% к минимуму`;
+
+  document.getElementById('breakdown').textContent =
+    `Топливо ≈ ${fmt0(fuelCost)} ₽ · Износ (детали) ≈ ${fmt0(wearCost)} ₽`;
 }
 
 document.getElementById('components').addEventListener('input', function(e) {
