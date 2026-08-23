@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Калькулятор эвакуации — Вариант Б (износ: детали + работы)</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+    max-width: 1100px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 18px;
+    margin: 20px 0;
+  }
+
+  .card {
+    border-radius: 14px;
+    padding: 18px;
+    border: 1px solid #ddd;
+  }
+
+  .card .label {
+    color: #444;
+    margin-bottom: 8px;
+  }
+
+  .card .value {
+    font-size: 36px;
+    font-weight: 700;
+  }
+
+  .card.min {
+    background: #fff6f6;
+    border-color: #f1c1c1;
+  }
+
+  .card.profit {
+    background: #f4fff7;
+    border-color: #bfe6c8;
+  }
+
+  .card.discount {
+    background: #f0f5ff;
+    border-color: #c3d4f2;
+  }
+
+  fieldset,
+  details {
+    margin: 16px 0;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+  }
+
+  legend,
+  summary {
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 8px 16px;
+  }
+
+  label {
+    display: block;
+  }
+
+  input,
+  select {
+    padding: 5px;
+    width: 160px;
+  }
+
+  input.name {
+    width: 260px;
+  }
+
+  input.small {
+    width: 110px;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 8px 0;
+  }
+
+  th,
+  td {
+    border: 1px solid #ccc;
+    padding: 6px;
+    vertical-align: middle;
+  }
+
+  th {
+    background: #f7f7f7;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  button {
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+
+  .muted {
+    color: #666;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Калькулятор стоимости эвакуации — Вариант Б</h1>
+<div class="muted">Логика Б: износ = (стоимость детали + работа при замене) / ресурс. Сравните с Вариантом А (только детали).</div>
+
+<div class="result-grid">
+  <div class="card min">
+    <div class="label">Минимальная стоимость заказа</div>
+    <div class="value" id="minPrice">0 ₽</div>
+  </div>
+
+  <div class="card profit">
+    <div class="label">Выгодная стоимость заказа</div>
+    <div class="value" id="profitPrice">0 ₽</div>
+  </div>
+
+  <div class="card discount">
+    <div class="label">Его дисконт к минимуму</div>
+    <div class="value" id="discountValue">0 ₽</div>
+    <div class="muted" id="discountNote"></div>
+  </div>
+</div>
+
+<div class="muted" id="breakdown"></div>
+
+<fieldset>
+  <legend>Рейс</legend>
+  <div class="grid">
+    <label>Тип маршрута
+      <select id="routeType">
+        <option value="city">Город</option>
+        <option value="intercity">Межгород</option>
+      </select>
+    </label>
+
+    <label>Категория груза
+      <select id="category">
+        <option value="car">Легковая</option>
+        <option value="crossover">Кроссовер</option>
+        <option value="minibus">Микроавтобус</option>
+        <option value="van">Фургон</option>
+      </select>
+    </label>
+
+    <label>Расстояние с грузом, км
+      <input type="number" id="loadedKm" value="30" step="0.1">
+    </label>
+
+    <label>Цена топлива, ₽/л
+      <input type="number" id="fuelPrice" value="60" step="0.1">
+    </label>
+
+    <label>Выгодная наценка, %
+      <input type="number" id="targetProfit" value="30" step="1">
+    </label>
+  </div>
+
+  <div class="muted">
+    Холостой пробег в этой версии не учитывается отдельными полями.
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>Его тарифы, ₽/км <span class="muted">(демо-цифры — уточнить у заказчика)</span></legend>
+  <div class="grid">
+    <label>Город
+      <input type="number" id="tariffCity" value="60" step="1">
+    </label>
+
+    <label>Межгород
+      <input type="number" id="tariffIntercity" value="75" step="1">
+    </label>
+  </div>
+</fieldset>
+
+<details>
+  <summary>Справочник: категории груза</summary>
+  <table>
+    <tr>
+      <th>Категория</th>
+      <th>Расход с грузом, л/100 км</th>
+      <th>Коэффициент износа</th>
+    </tr>
+
+    <tr>
+      <td>Легковая</td>
+      <td><input type="number" id="categoryFuel_car" value="10" step="0.1"></td>
+      <td><input type="number" id="categoryWear_car" value="1" step="0.01"></td>
+    </tr>
+
+    <tr>
+      <td>Кроссовер</td>
+      <td><input type="number" id="categoryFuel_crossover" value="11" step="0.1"></td>
+      <td><input type="number" id="categoryWear_crossover" value="1.1" step="0.01"></td>
+    </tr>
+
+    <tr>
+      <td>Микроавтобус</td>
+      <td><input type="number" id="categoryFuel_minibus" value="11.5" step="0.1"></td>
+      <td><input type="number" id="categoryWear_minibus" value="1.2" step="0.01"></td>
+    </tr>
+
+    <tr>
+      <td>Фургон</td>
+      <td><input type="number" id="categoryFuel_van" value="12" step="0.1"></td>
+      <td><input type="number" id="categoryWear_van" value="1.3" step="0.01"></td>
+    </tr>
+  </table>
+</details>
+
+<details open>
+  <summary>Справочник: узлы и детали автомобиля</summary>
+
+  <div class="muted">
+    Стоимость и ресурс статей образуют итоговую стоимость автомобиля и базовый износ ₽/км.
+  </div>
+
+  <div style="margin:10px 0; font-weight:bold;">
+    Детали: <span id="totalVehicleCost">0</span> ₽ · Работы при заменах: <span id="totalLaborCost">0</span> ₽<br>
+    Итоговый базовый износ: <span id="totalWearPerKm">0</span> ₽/км
+  </div>
+
+  <div id="components"></div>
+</details>
+
+<script>
+const fmt0 = x => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(x);
+const fmt2 = x => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(x);
+
+function n(id) {
+  const v = parseFloat(document.getElementById(id).value);
+  return isNaN(v) ? 0 : v;
+}
+
+let modules = [
+  {
+    name: 'Плановые ТО',
+    items: [
+      { name: 'ТО-1: масло и фильтры', cost: 5000, labor: 2500, resource: 10000 },
+      { name: 'ТО-2: свечи/воздушный фильтр', cost: 4000, labor: 2000, resource: 30000 },
+      { name: 'ТО-3: технические жидкости', cost: 6000, labor: 3000, resource: 60000 }
+    ]
+  },
+  {
+    name: 'Двигатель',
+    items: [
+      { name: 'Двигатель / капремонт', cost: 60000, labor: 30000, resource: 250000 },
+      { name: 'Генератор', cost: 10000, labor: 5000, resource: 120000 },
+      { name: 'Компрессор', cost: 15000, labor: 7500, resource: 120000 },
+      { name: 'ГРМ', cost: 8000, labor: 4000, resource: 60000 },
+      { name: 'Прочие механизмы двигателя', cost: 20000, labor: 10000, resource: 150000 },
+      { name: 'Расходники вне ТО', cost: 5000, labor: 2500, resource: 50000 }
+    ]
+  },
+  {
+    name: 'Трансмиссия',
+    items: [
+      { name: 'Коробка передач', cost: 80000, labor: 40000, resource: 250000 },
+      { name: 'Сцепление', cost: 15000, labor: 7500, resource: 60000 },
+      { name: 'Приводы / ШРУСы', cost: 10000, labor: 5000, resource: 120000 }
+    ]
+  },
+  {
+    name: 'Тормозная система',
+    items: [
+      { name: 'Колодки', cost: 5000, labor: 2500, resource: 30000 },
+      { name: 'Диски / барабаны', cost: 8000, labor: 4000, resource: 60000 },
+      { name: 'Суппорты / гидравлика', cost: 7000, labor: 3500, resource: 80000 }
+    ]
+  },
+  {
+    name: 'Ходовая часть и шины',
+    items: [
+      { name: 'Шины', cost: 25000, labor: 12500, resource: 40000 },
+      { name: 'Подвеска', cost: 30000, labor: 15000, resource: 80000 },
+      { name: 'Ступицы / подшипники', cost: 10000, labor: 5000, resource: 80000 }
+    ]
+  },
+  {
+    name: 'Кузов',
+    items: [
+      { name: 'Кузов / покраска / антикор', cost: 200000, labor: 100000, resource: 300000 }
+    ]
+  },
+  {
+    name: 'Электроника',
+    items: [
+      { name: 'Электрика / датчики / проводка', cost: 40000, labor: 20000, resource: 200000 }
+    ]
+  },
+  {
+    name: 'Салон',
+    items: [
+      { name: 'Салон / уплотнители / стекло', cost: 30000, labor: 15000, resource: 200000 }
+    ]
+  },
+  {
+    name: 'Прочее',
+    items: [
+      { name: 'Неучтённые расходы / резерв', cost: 17000, labor: 8500, resource: 200000 }
+    ]
+  }
+];
+
+let globalWearParts = 0;
+let globalWearLabor = 0;
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function renderComponents() {
+  const container = document.getElementById('components');
+  container.innerHTML = '';
+
+  modules.forEach((mod, mi) => {
+    const details = document.createElement('details');
+    details.style.marginBottom = '10px';
+
+    const summary = document.createElement('summary');
+    summary.innerHTML = `<strong>${esc(mod.name)}</strong> — <span id="moduleSummary_${mi}"></span>`;
+    details.appendChild(summary);
+
+    const table = document.createElement('table');
+    table.innerHTML = `
+      <tr>
+        <th style="width:320px;">Статья</th>
+        <th>Стоимость, ₽</th>
+        <th>Работа, ₽</th>
+        <th>Ресурс, км</th>
+        <th>₽/км</th>
+        <th></th>
+      </tr>
+    `;
+
+    mod.items.forEach((item, ii) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>
+          <input class="name" value="${esc(item.name)}" data-module="${mi}" data-item="${ii}" data-field="name">
+        </td>
+        <td>
+          <input class="small" type="number" step="100" value="${item.cost}" data-module="${mi}" data-item="${ii}" data-field="cost">
+        </td>
+        <td>
+          <input class="small" type="number" step="100" value="${item.labor || 0}" data-module="${mi}" data-item="${ii}" data-field="labor">
+        </td>
+        <td>
+          <input class="small" type="number" step="1000" value="${item.resource}" data-module="${mi}" data-item="${ii}" data-field="resource">
+        </td>
+        <td class="num" id="per_${mi}_${ii}"></td>
+        <td>
+          <button type="button" onclick="deleteItem(${mi}, ${ii})">×</button>
+        </td>
+      `;
+      table.appendChild(tr);
+    });
+
+    details.appendChild(table);
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.textContent = 'Добавить статью';
+    addBtn.onclick = function() {
+      addItem(mi);
+    };
+
+    details.appendChild(addBtn);
+    container.appendChild(details);
+  });
+
+  updateComponentPerKm();
+  updateTotals();
+}
+
+function addItem(mi) {
+  modules[mi].items.push({
+    name: 'Новая статья',
+    cost: 0,
+    labor: 0,
+    resource: 100000
+  });
+
+  renderComponents();
+  calc();
+}
+
+function deleteItem(mi, ii) {
+  modules[mi].items.splice(ii, 1);
+
+  renderComponents();
+  calc();
+}
+
+function updateRowPerKm(mi, ii) {
+  const item = modules[mi].items[ii];
+  const per = item.resource > 0 ? (item.cost + (item.labor || 0)) / item.resource : 0;
+
+  const cell = document.getElementById(`per_${mi}_${ii}`);
+  if (cell) {
+    cell.textContent = fmt2(per);
+  }
+}
+
+function updateComponentPerKm() {
+  modules.forEach((mod, mi) => {
+    mod.items.forEach((item, ii) => {
+      updateRowPerKm(mi, ii);
+    });
+  });
+}
+
+function updateTotals() {
+  let totalCost = 0;
+  let totalLabor = 0;
+  let totalWearParts = 0;
+  let totalWearLabor = 0;
+
+  modules.forEach((mod, mi) => {
+    let modCost = 0;
+    let modLabor = 0;
+    let modWearParts = 0;
+    let modWearLabor = 0;
+
+    mod.items.forEach(item => {
+      modCost += item.cost;
+      modLabor += item.labor || 0;
+
+      if (item.resource > 0) {
+        modWearParts += item.cost / item.resource;
+        modWearLabor += (item.labor || 0) / item.resource;
+      }
+    });
+
+    totalCost += modCost;
+    totalLabor += modLabor;
+    totalWearParts += modWearParts;
+    totalWearLabor += modWearLabor;
+
+    const summary = document.getElementById(`moduleSummary_${mi}`);
+    if (summary) {
+      summary.textContent = `${fmt0(modCost)} ₽ дет. + ${fmt0(modLabor)} ₽ раб., ${fmt2(modWearParts + modWearLabor)} ₽/км`;
+    }
+  });
+
+  globalWearParts = totalWearParts;
+  globalWearLabor = totalWearLabor;
+
+  document.getElementById('totalVehicleCost').textContent = fmt0(totalCost);
+  document.getElementById('totalLaborCost').textContent = fmt0(totalLabor);
+  document.getElementById('totalWearPerKm').textContent = fmt2(totalWearParts + totalWearLabor);
+}
+
+function calc() {
+  const loadedKm = n('loadedKm');
+  const category = document.getElementById('category').value;
+  const fuelPrice = n('fuelPrice');
+  const targetProfit = n('targetProfit');
+
+  const fuelRate = n('categoryFuel_' + category);
+  const wearCoeff = n('categoryWear_' + category);
+
+  const fuelCost = loadedKm * fuelRate / 100 * fuelPrice;
+  const wearPartsCost = loadedKm * globalWearParts * wearCoeff;
+  const wearLaborCost = loadedKm * globalWearLabor * wearCoeff;
+  const wearCost = wearPartsCost + wearLaborCost;
+
+  const cost = fuelCost + wearCost;
+
+  const minPrice = cost;
+  const profitPrice = cost * (1 + targetProfit / 100);
+
+  document.getElementById('minPrice').textContent = fmt0(minPrice) + ' ₽';
+  document.getElementById('profitPrice').textContent = fmt0(profitPrice) + ' ₽';
+
+  const routeType = document.getElementById('routeType').value;
+  const tariff = routeType === 'intercity' ? n('tariffIntercity') : n('tariffCity');
+  const hisPrice = loadedKm * tariff;
+  const discount = hisPrice - minPrice;
+  const discountPct = minPrice > 0 ? Math.abs(discount) / minPrice * 100 : 0;
+
+  document.getElementById('discountValue').textContent = (discount >= 0 ? '+' : '-') + fmt0(Math.abs(discount)) + ' ₽';
+  document.getElementById('discountNote').textContent =
+    `Его цена: ${fmt0(hisPrice)} ₽ (${fmt0(tariff)} ₽/км) — ${discount >= 0 ? 'плюс' : 'минус'} ${fmt0(discountPct)}% к минимуму`;
+
+  document.getElementById('breakdown').textContent =
+    `Топливо ≈ ${fmt0(fuelCost)} ₽ · Износ-детали ≈ ${fmt0(wearPartsCost)} ₽ · Износ-работы ≈ ${fmt0(wearLaborCost)} ₽`;
+}
+
+document.getElementById('components').addEventListener('input', function(e) {
+  const el = e.target;
+
+  if (!el.dataset || el.dataset.module === undefined) {
+    return;
+  }
+
+  const mi = parseInt(el.dataset.module, 10);
+  const ii = parseInt(el.dataset.item, 10);
+  const field = el.dataset.field;
+
+  if (!modules[mi] || !modules[mi].items[ii]) {
+    return;
+  }
+
+  if (field === 'name') {
+    modules[mi].items[ii].name = el.value;
+  } else {
+    modules[mi].items[ii][field] = parseFloat(el.value) || 0;
+    updateRowPerKm(mi, ii);
+    updateTotals();
+  }
+
+  calc();
+});
+
+document.addEventListener('input', calc);
+document.addEventListener('change', calc);
+
+renderComponents();
+calc();
+</script>
+
+</body>
+</html>

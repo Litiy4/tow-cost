@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор эвакуации — выбор логики расчёта</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 24px;
+    background: #f6f7f9;
+    color: #222;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 6px;
+  }
+  .muted {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    display: block;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 14px;
+    padding: 18px;
+    text-decoration: none;
+    color: #222;
+  }
+  .card .tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    background: #4a7dcc;
+    border-radius: 8px;
+    padding: 3px 10px;
+    margin-bottom: 10px;
+  }
+  .card.b .tag {
+    background: #58a06b;
+  }
+  .card .title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .card .desc {
+    font-size: 14px;
+    color: #555;
+    line-height: 1.5;
+  }
+  .formula {
+    display: block;
+    margin-top: 10px;
+    font-family: monospace;
+    font-size: 13px;
+    background: #f2f4f8;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .hint {
+    margin-top: 24px;
+    font-size: 13px;
+    color: #666;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Калькулятор стоимости эвакуации — выбор варианта расчёта</h1>
+  <div class="muted">Демо-цифры. Откройте оба варианта, введите одинаковый рейс и сравните минимальную стоимость.</div>
+
+  <div class="cards">
+    <a class="card a" href="a/">
+      <span class="tag">Вариант А</span>
+      <div class="title">Износ: только детали</div>
+      <div class="desc">В стоимость километра входит только цена самих деталей. Подходит, если вы меняете всё сами и за работу никому не платите.</div>
+      <span class="formula">₽/км = стоимость детали / ресурс</span>
+    </a>
+
+    <a class="card b" href="b/">
+      <span class="tag">Вариант Б</span>
+      <div class="title">Износ: детали + работы</div>
+      <div class="desc">К цене детали добавляется работа при замене. Честнее, если обслуживание идёт в сервисе — работа стоит живых денег.</div>
+      <span class="formula">₽/км = (деталь + работа) / ресурс</span>
+    </a>
+  </div>
+
+  <div class="hint">
+    Для теста: кроссовер, 30 км, город, топливо 60 ₽/л.<br>
+    Минимальная стоимость: А ≈ 357 ₽, Б ≈ 436 ₽ — разница и есть цена вопроса.<br>
+    Работы в Варианте Б проставлены как ~50% от цены детали — можно править прямо в таблице справочника.
+  </div>
+</div>
+</body>
+</html>
